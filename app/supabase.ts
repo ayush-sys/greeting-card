@@ -1,123 +1,97 @@
 import "server-only";
 import { createClient } from "@supabase/supabase-js";
-import { readFile, readdir } from "node:fs/promises";
-import { cardId, schema, type CardData } from "./config";
+import anniversary from "../cards/anniversary.json";
+import { cardId, schema, type CardData, type Photo } from "./config";
 
-const url = process.env.SUPABASE_URL;
-const key = process.env.SUPABASE_SECRET_KEY;
-export const local = !url && !key;
-export const devPhotos =
-  process.env.NODE_ENV === "development" &&
-  local &&
-  process.env.DEV_CARD_PHOTOS === "true";
-export const devWishes =
-  process.env.NODE_ENV === "development" &&
-  local &&
-  process.env.DEV_WISH_STORAGE === "true";
+const url =
+  process.env.SUPABASE_URL?.trim() ||
+  process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
+const publishable =
+  process.env.SUPABASE_PUBLISHABLE_KEY?.trim() ||
+  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim();
+const secret = process.env.SUPABASE_SECRET_KEY?.trim();
+const development = process.env.NODE_ENV === "development";
+export const devPhotos = development && process.env.DEV_CARD_PHOTOS === "true";
+export const preview = development && process.env.DEV_WISH_STORAGE !== "true";
 
-export function wishClient() {
-  if (!devWishes) throw Error("Development storage disabled");
-  return client(
-    process.env.NEXT_PUBLIC_SUPABASE_URL,
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
-  );
-}
-
-export function supabase() {
-  return client(url, key);
-}
-
-function client(url?: string, key?: string) {
-  if (!url || !key) throw Error("Both Supabase variables are required");
+function client(key: string | undefined) {
+  if (!url || !key) throw new Error("Missing Supabase URL or API key");
   return createClient(url, key, {
     auth: { persistSession: false, autoRefreshToken: false },
     global: {
-      fetch: (input, init) => fetch(input, { ...init, cache: "no-store" }),
+      fetch: (input, init) =>
+        fetch(input, {
+          ...init,
+          cache: "no-store",
+          signal: AbortSignal.timeout(8000),
+        }),
     },
   });
 }
-export async function readConfig() {
-  const slug = cardId.value;
-  if (local)
-    return schema.parse(
-      JSON.parse(await readFile("cards/" + slug + ".json", "utf8")),
-    );
-  const { data, error } = await supabase()
-    .from("greeting_cards")
-    .select("config")
-    .eq("slug", slug)
-    .eq("published", true)
-    .single();
-  if (error) throw error;
-  return schema.parse(data.config);
+
+export function wishClient() {
+  return client(publishable || secret);
 }
-async function photos() {
-  const format = /\.(avif|webp|png|jpe?g|gif)$/i;
-  const entries: { name: string; url: string }[] = [];
-  if (devPhotos) {
-    for (const name of await readdir(".dev-photos"))
-      if (/^\d{2}\.png$/i.test(name))
-        entries.push({ name, url: "/dev-photos/" + name });
-  } else if (local) {
-    for (const name of await readdir("public/photos"))
-      if (format.test(name))
-        entries.push({ name, url: "/photos/" + encodeURIComponent(name) });
-  } else {
-    const bucket = supabase().storage.from("greeting-media");
-    const prefix = cardId.value + "/photos";
-    // Sign each page as a batch. Signing one URL per photo adds a round trip per image.
-    const size = 100;
-    for (let offset = 0; ; offset += size) {
-      const { data, error } = await bucket.list(prefix, {
-        limit: size,
-        offset,
-        sortBy: { column: "name", order: "asc" },
-      });
-      if (error) throw error;
-      const paths = data
-        .filter((file) => file.id && format.test(file.name))
-        .map((file) => prefix + "/" + file.name);
-      if (paths.length) {
-        const signed = await bucket.createSignedUrls(paths, 7200);
-        if (signed.error) throw signed.error;
-        for (const file of signed.data) {
-          if (file.error || !file.signedUrl || !file.path) continue;
-          entries.push({
-            name: file.path.slice(prefix.length + 1),
-            url: file.signedUrl,
-          });
-        }
-      }
-      if (data.length < size) break;
-    }
+
+export function readConfig() {
+  return schema.parse(anniversary);
+}
+
+async function photos(captions: Record<string, string>): Promise<Photo[]> {
+  // Only sign the eight files chosen for this card, never the entire private bucket.
+  const names = Object.keys(captions)
+    .filter((name) => /^\d{2}\.png$/i.test(name))
+    .sort();
+  if (devPhotos)
+    return names.map((name) => ({
+      image: "/dev-photos/" + name,
+      caption: captions[name],
+    }));
+  if (development && !url) {
+    return Object.keys(captions)
+      .filter((name) => /^\d+\.jpg$/i.test(name))
+      .map((name) => ({ image: "/photos/" + name, caption: captions[name] }));
   }
-  return entries.sort((a, b) =>
-    a.name.localeCompare(b.name, "en", { numeric: true }),
-  );
+  if (!names.length) return [];
+  try {
+    const { data, error } = await client(secret || publishable)
+      .storage.from("gc-card-image-bucket")
+      .createSignedUrls(names, 7200);
+    if (error) {
+      console.error("Photo signing failed", error.status);
+      return [];
+    }
+    const signed = new Map(
+      data
+        .filter((file) => !file.error && file.signedUrl)
+        .map((file) => [file.path, file.signedUrl]),
+    );
+    if (signed.size !== names.length)
+      console.warn(
+        "Supabase photos unavailable. Check bucket paths and signing permissions.",
+        { available: signed.size, expected: names.length },
+      );
+    return names.flatMap((name) => {
+      const image = signed.get(name);
+      return image ? [{ image, caption: captions[name] }] : [];
+    });
+  } catch (error) {
+    console.error("Could not load private photos", {
+      urlConfigured: Boolean(url),
+      keyConfigured: Boolean(secret || publishable),
+      type: error instanceof Error ? error.name : "Unknown",
+    });
+    return [];
+  }
 }
-function title(name: string) {
-  return name.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ");
-}
+
 export async function loadCard(): Promise<CardData> {
   // Keep the letter out of the initial page and client props.
-  const { letter: _letter, ...config } = await readConfig();
-  const images = config.memories ? await photos() : [];
-  if (
-    !images.length &&
-    !config.relationship &&
-    !config.loveNotes &&
-    !config.countdown
-  )
-    throw Error("No visible sections");
+  const { letter: _letter, ...config } = readConfig();
   return {
     id: cardId.value,
     config,
-    preview: local && !devWishes,
-    photos: images.map(({ url, name }) => ({
-      image: url,
-      caption:
-        config.memories?.captions?.[name] ??
-        (devPhotos ? "Memory " + title(name) : title(name)),
-    })),
+    preview,
+    photos: await photos(config.memories?.captions ?? {}),
   };
 }

@@ -1,7 +1,7 @@
 "use server";
 import { z } from "zod";
 import { cardId, type Config } from "./config";
-import { devWishes, local, readConfig, supabase, wishClient } from "./supabase";
+import { preview, readConfig, wishClient } from "./supabase";
 
 const submission = z.strictObject({
   card: cardId,
@@ -19,16 +19,11 @@ export async function sendWish(input: unknown): Promise<WishResult> {
   if (!parsed.success) return { status: "invalid" };
   const { card, id, text } = parsed.data;
   try {
-    const { countdown, letter } = await readConfig();
+    const { countdown, letter } = readConfig();
     if (!countdown?.wish) return { status: "invalid" };
-    if (local && !devWishes) return { status: "preview", letter };
+    if (preview) return { status: "preview", letter };
     const args = { p_slug: card, p_request: id, p_message: text };
-    const { data, error } = local
-      ? await wishClient().rpc("save_dev_wish", args)
-      : await supabase().rpc("reserve_greeting_wish", {
-          ...args,
-          p_email: false,
-        });
+    const { data, error } = await wishClient().rpc("save_dev_wish", args);
     if (error) {
       console.error("Wish storage failed", error.code);
       return { status: "failed" };

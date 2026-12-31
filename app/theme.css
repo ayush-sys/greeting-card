@@ -1,0 +1,35 @@
+:root {
+  /* Colours */
+  --color-bg: #f5f5ff;
+  --color-primary: #6557a6;
+  --color-blue: #dcebff;
+  --color-lavender: #e1ddfa;
+  --color-periwinkle: #a8bde9;
+  --color-text: #283453;
+  --color-text-muted: #65708f;
+  --color-night: #273761;
+  --color-paper: #fcfcff;
+  --color-border: #d7dbee;
+
+  /* Typography */
+  --font-heading: "Cormorant Garamond Variable", serif;
+  --font-handwritten: "Dancing Script Variable", cursive;
+  --font-body: "Nunito Variable", sans-serif;
+
+  /* Gradients */
+  --gradient-background: linear-gradient(135deg, #dcebff, #e1ddfa);
+
+  --gradient-primary: linear-gradient(120deg, #516ab0, #785cb1);
+
+  --gradient-night: linear-gradient(150deg, #273761, #514e85);
+
+  /* Layout */
+  --radius-card: 16px;
+  --radius-button: 999px;
+  --section-spacing: clamp(64px, 10vw, 120px);
+
+  /* Shadows */
+  --shadow-soft: 0 12px 32px rgba(40, 52, 83, 0.1);
+
+  --shadow-paper: 0 8px 20px rgba(40, 52, 83, 0.15);
+}

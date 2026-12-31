@@ -1,0 +1,72 @@
+{
+  "recipient": {
+    "name": "My Love"
+  },
+  "sender": {
+    "name": "Ayush"
+  },
+  "relationship": {
+    "message": "Three years of laughing at the same silly things, stealing bites off each other’s plates and finding a way to say goodnight, no matter how late it gets.",
+    "title": "3 years together"
+  },
+  "hero": {
+    "title": "Three Years & Forever",
+    "subtitle": "A little corner of the world, just for us.",
+    "open": "Open your card",
+    "reopen": "Back to our story"
+  },
+  "memories": {
+    "title": "Eight little moments, a thousand unspoken feelings, and one story that’s ours.",
+    "subtitle": "Three years together, forever to go ♡",
+    "captions": {
+      "0.jpg": "Our first coffee date",
+      "1.jpg": "That sunset with you",
+      "2.jpg": "The night we stayed out late",
+      "01.PNG": "Forever looks good on us.",
+      "02.PNG": "Even the sunshine looks a little jealous of you 🔥",
+      "03.png": "Your hand in mine, through every season of life.",
+      "04.png": "Oh, nothing… just making my favourite person’s day special.",
+      "05.png": "My favourite place? It’s you. My home.",
+      "06.PNG": "This is what forever looks like in a picture.",
+      "08.png": "A table, a coffee, a little chat about everything and nothing… and where did the evening go?",
+      "09.png": "To my yesterday, my today, my tomorrow, my whole lifetime. Always ❤️"
+    }
+  },
+  "loveNotes": {
+    "title": "Open when…",
+    "notes": [
+      {
+        "title": "You miss me",
+        "message": "Send me a picture of whatever’s in front of you. I’ll send one back. For a moment we’ll get to be in the same place."
+      },
+      {
+        "title": "You need a smile",
+        "message": "Remember how we tried to take one serious photo together? I still have all the blurry ones. They’re my favorites."
+      },
+      {
+        "title": "You can’t sleep",
+        "message": "Imagine my hand finding yours under the blanket. Give it two little squeezes. That’s me saying I’m right here."
+      }
+    ]
+  },
+  "letter": {
+    "salutation": "My Love,",
+    "paragraphs": [
+      "Happy three years to us!",
+      "I wish I could go back to that first coffee date for just a minute. I’d tell the nervous guy sitting across from you that one day, hearing you ask what he wants for dinner will feel like coming home.",
+      "Thank you for letting me be the first person you call with good news and the last voice you want to hear on a hard day.",
+      "My wish for our next year together is simple. More ordinary days with you."
+    ],
+    "signature": "Always yours,"
+  },
+  "countdown": {
+    "title": "A wish for us",
+    "message": "Here’s to another year of falling asleep mid-conversation and picking up right where we left off.",
+    "wish": {
+      "label": "Make a wish to open my letter",
+      "placeholder": "For our next year together…",
+      "button": "Make a wish",
+      "success": "Your wish has been saved ♡"
+    }
+  }
+}

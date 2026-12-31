@@ -203,7 +203,7 @@ export default function Story({ data }: { data: CardData }) {
     return () => window.clearTimeout(timer);
   }, [letter]);
   useEffect(() => {
-    if (!open) return;
+    if (!open || document.activeElement?.id === "wish") return;
     stationery.current?.focus({ preventScroll: true });
     stationery.current?.scrollIntoView({
       behavior: reduced ? "instant" : "smooth",

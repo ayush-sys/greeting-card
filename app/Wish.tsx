@@ -3,6 +3,25 @@ import { LockKeyhole, Sparkles } from "lucide-react";
 import { previewLetter, sendWish } from "./sendWish";
 import type { Config } from "./config";
 type Copy = NonNullable<NonNullable<Config["countdown"]>["wish"]>;
+type PendingLetter = {
+  wish: { card: string; id: string; text: string };
+  waitMs: number;
+};
+
+function AnotherWish({ onClick }: { onClick: () => void }) {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setReady(true), 30_000);
+    return () => window.clearTimeout(timer);
+  }, []);
+  if (!ready) return null;
+  return (
+    <button type="button" className="pill" onClick={onClick}>
+      Make one more wish ♡
+    </button>
+  );
+}
+
 export default function Wish({
   card,
   copy,
@@ -22,22 +41,29 @@ export default function Wish({
   >("ready");
   const [formHeight, setFormHeight] = useState(0);
   const request = useRef("");
-  const [lock, setLock] = useState<{ waitMs: number } | null>(null);
+  const [lock, setLock] = useState<PendingLetter | null>(null);
+  const [retryUnlock, setRetryUnlock] = useState(false);
+  const [repeat, setRepeat] = useState(false);
   const busy = state === "sending";
+
+  function startAnother() {
+    request.current = "";
+    set("");
+    setRepeat(true);
+    update("ready");
+  }
+
   async function submit(previewOnly = false) {
     update("sending");
     try {
-      // The database recognises the same ID and message on the midnight recheck.
       request.current ||= crypto.randomUUID();
-      const result = previewOnly
-        ? await previewLetter()
-        : await sendWish({
-            card,
-            id: request.current,
-            text: message,
-          });
+      const wish = { card, id: request.current, text: message };
+      const result = previewOnly ? await previewLetter() : await sendWish(wish);
       update(result.status);
-      if (result.status === "locked") setLock({ waitMs: result.waitMs });
+      if (result.status === "locked") {
+        setRetryUnlock(false);
+        setLock({ wish, waitMs: result.waitMs });
+      }
       if ("letter" in result) {
         setLock(null);
         onComplete(result.letter);
@@ -46,59 +72,67 @@ export default function Wish({
       update("failed");
     }
   }
-  const recheck = useEffectEvent(() => void submit());
+
+  // Midnight retries must reuse the saved wish, even while a new draft is open.
+  const recheck = useEffectEvent(async (pending: PendingLetter) => {
+    try {
+      const result = await sendWish(pending.wish);
+      if (lock !== pending) return;
+      if (result.status === "locked") {
+        setLock({ ...pending, waitMs: result.waitMs });
+      } else if ("letter" in result) {
+        setLock(null);
+        onComplete(result.letter);
+      } else {
+        setRetryUnlock(true);
+      }
+    } catch {
+      setRetryUnlock(true);
+    }
+  });
 
   useEffect(() => {
-    if (!lock || state !== "locked") return;
+    if (!lock || retryUnlock) return;
     const timer = window.setTimeout(
-      () => recheck(),
+      () => void recheck(lock),
       Math.min(lock.waitMs, 2_147_483_647),
     );
     return () => window.clearTimeout(timer);
-  }, [lock, state]);
+  }, [lock, retryUnlock]);
 
-  if (lock)
+  if (state === "saved" || state === "locked" || state === "preview")
     return (
-      <div
-        className="wish-confirmation script"
-        style={{ minHeight: formHeight }}
-        role="status"
-      >
+      <div className="wish-confirmation" style={{ minHeight: formHeight }}>
         <div>
-          <LockKeyhole className="mx-auto mb-4" aria-hidden />
-          <div>Your wish is saved ♡</div>
-          {busy ? (
-            "Opening your letter…"
-          ) : state === "locked" ? (
-            <div>
-              My letter opens at midnight,{" "}
-              <time dateTime="2027-01-01T00:00:00+05:30">
-                January 1, 2027 (IST)
-              </time>
-              .
-            </div>
-          ) : (
+          <div className="script" role="status">
+            {state === "preview"
+              ? "Preview complete. No wish was saved."
+              : copy.success}
+            {lock && (
+              <div>
+                <LockKeyhole className="mx-auto my-4" aria-hidden />
+                My letter opens at midnight,{" "}
+                <time dateTime="2027-01-01T00:00:00+05:30">
+                  January 1, 2027 (IST)
+                </time>
+                .
+              </div>
+            )}
+          </div>
+          {lock && retryUnlock && (
             <button
               type="button"
               className="pill"
-              onClick={() => void submit()}
+              onClick={() => {
+                setLock({ ...lock, waitMs: 0 });
+                setRetryUnlock(false);
+              }}
             >
               Try opening my letter again
             </button>
           )}
+          <AnotherWish onClick={startAnother} />
         </div>
-      </div>
-    );
-  if (state === "saved" || state === "preview")
-    return (
-      <div
-        role="status"
-        className="wish-confirmation script"
-        style={{ minHeight: formHeight }}
-      >
-        {state === "preview"
-          ? "Preview complete. No wish was saved."
-          : copy.success}
       </div>
     );
   return (
@@ -115,6 +149,7 @@ export default function Wish({
       <label htmlFor="wish">{copy.label}</label>
       <textarea
         id="wish"
+        autoFocus={repeat}
         value={message}
         placeholder={copy.placeholder}
         rows={4}

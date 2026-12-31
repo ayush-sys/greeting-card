@@ -1,4 +1,5 @@
 "use server";
+import { letterWaitMs } from "./letterAccess";
 import { z } from "zod";
 import { cardId, type Config } from "./config";
 import { preview, readConfig, wishClient } from "./supabase";
@@ -12,7 +13,13 @@ const result = z.enum(["invalid", "limited", "saved"]);
 
 type WishResult =
   | { status: "saved" | "preview"; letter: Config["letter"] }
+  | { status: "locked"; waitMs: number }
   | { status: "failed" | "limited" | "invalid" };
+
+export async function previewLetter(): Promise<WishResult> {
+  if (process.env.NODE_ENV !== "development") return { status: "invalid" };
+  return { status: "preview", letter: readConfig().letter };
+}
 
 export async function sendWish(input: unknown): Promise<WishResult> {
   const parsed = submission.safeParse(input);
@@ -29,7 +36,10 @@ export async function sendWish(input: unknown): Promise<WishResult> {
       return { status: "failed" };
     }
     const status = result.parse(data);
-    return status === "saved" ? { status, letter } : { status };
+    if (status !== "saved") return { status };
+    const waitMs = letterWaitMs();
+    if (waitMs > 0) return { status: "locked", waitMs };
+    return { status, letter };
   } catch {
     console.error("Wish submission failed");
     return { status: "failed" };

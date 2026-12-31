@@ -33,3 +33,20 @@
 
   --shadow-paper: 0 8px 20px rgba(40, 52, 83, 0.15);
 }
+
+:root.dark {
+  color-scheme: dark;
+  --color-bg: #15172e;
+  --color-primary: #d4c2ff;
+  --color-blue: #29375b;
+  --color-lavender: #393456;
+  --color-periwinkle: #b4caf9;
+  --color-text: #f2eefc;
+  --color-text-muted: #c0c3de;
+  --color-paper: #232640;
+  --color-border: #444766;
+  --gradient-background: linear-gradient(135deg, #151d39, #32294e);
+  --gradient-night: linear-gradient(150deg, #10152b, #362858);
+  --shadow-paper: 0 10px 28px #09091d66;
+  --shadow-soft: 0 8px 26px #09091d4d;
+}

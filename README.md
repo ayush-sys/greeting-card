@@ -1,6 +1,6 @@
 # Anniversary card
 
-The Next.js server reads [cards/anniversary.json](cards/anniversary.json). It sends the final letter to the browser only after a successful wish submission or a local preview. The browser waits two seconds before showing it.
+The Next.js server reads [cards/anniversary.json](cards/anniversary.json). It sends the final letter to the browser only after a successful wish submission or a local preview. Production withholds the letter until January 1, 2027 at 12:00 AM IST, based on server time. Early wishes are saved. Keep the tab open for the automatic midnight recheck, which uses the same request ID. The browser waits two seconds before showing the unlocked letter. In local development, “Preview letter without saving” bypasses the clock and database.
 
 ## Vercel
 
@@ -29,3 +29,9 @@ Use Node 22.13+ and run `npm ci` and `npm run dev`. Open http://localhost:3000.
 Set DEV_CARD_PHOTOS=true in .env.development.local to use numbered PNGs in .dev-photos/. Without a Supabase URL or local override, development uses sample images. Set DEV_WISH_STORAGE=true to write real wishes in development. Leave it false for a simulated submission.
 
 Run `npm run test:db` for local PostgreSQL tests, `npm test` with Chrome and the local development server for UI checks, and `npm run build` to verify the production build.
+
+## Card controls
+
+The play button and theme switch stay in the top-right corner. Music starts on page load when the browser permits audible autoplay. Otherwise, the first click, tap or keypress starts it. Pausing keeps it off until the visitor presses play. The theme follows the device until the visitor selects a preference.
+
+For playback, store your authorized audio as `Tum Se.mp3` in the root of `gc-card-image-bucket`. The server signs a fresh URL when the player requests `/music`. For development without a server key, put a current signed URL in `DEV_MUSIC_URL` in `.env.development.local`. Replace the URL when it expires. Never commit signed URLs.

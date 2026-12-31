@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Heart, MailOpen } from "lucide-react";
 import { useReducedMotion } from "framer-motion";
 import type { CardData } from "./config";
+import CardControls from "./CardControls";
 import Story from "./Story";
 
 function Sky() {
@@ -75,6 +76,7 @@ export default function Card({ data }: { data: CardData }) {
   }
   return (
     <main>
+      <CardControls />
       <section className={"cover " + stage}>
         <Sky />
         <div className="front">

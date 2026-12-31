@@ -236,21 +236,22 @@ export default function Story({ data }: { data: CardData }) {
           aria-labelledby="letter-title"
           className="stationery outline-none"
         >
-          <article>
+          <motion.article
+            initial={reduced ? false : { opacity: 0, y: 24 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.85, ease: [0.22, 1, 0.36, 1] }}
+          >
             <h2 id="letter-title">{letter.salutation}</h2>
             {letter.paragraphs.map((p, i) => (
-              <Reveal key={i}>
-                <p>{p}</p>
-              </Reveal>
+              <p key={i}>{p}</p>
             ))}
-            <Reveal>
-              <div className="script mt-8">
-                {letter.signature}
-                <br />
-                {sender.name} ♡
-              </div>
-            </Reveal>
-          </article>
+            <div className="script mt-8">
+              {letter.signature}
+              <br />
+              {sender.name}
+            </div>
+          </motion.article>
         </section>
       )}
     </div>

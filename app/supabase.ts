@@ -95,3 +95,22 @@ export async function loadCard(): Promise<CardData> {
     photos: await photos(config.memories?.captions ?? {}),
   };
 }
+
+export async function musicUrl() {
+  // The supplied link is temporary. Prefer a fresh signature when a server key is available.
+  if (development && !secret && process.env.DEV_MUSIC_URL) {
+    const link = new URL(process.env.DEV_MUSIC_URL);
+    if (
+      url &&
+      link.origin === new URL(url).origin &&
+      link.pathname ===
+        "/storage/v1/object/sign/gc-card-image-bucket/Tum%20Se.mp3"
+    )
+      return link.href;
+  }
+  const { data, error } = await client(secret || publishable)
+    .storage.from("gc-card-image-bucket")
+    .createSignedUrl("Tum Se.mp3", 7200);
+  if (error) throw error;
+  return data.signedUrl;
+}

@@ -501,9 +501,23 @@ article {
     scroll-behavior: auto !important;
   }
 }
-.wish {
+.wish,
+.wish-confirmation {
   width: min(100%, 460px);
   margin: clamp(52px, 6vw, 72px) auto 0;
+}
+.wish-confirmation {
+  display: grid;
+  place-items: center;
+  animation: wish-arrival 0.45s ease-out both;
+}
+@keyframes wish-arrival {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.wish {
   padding: clamp(24px, 4vw, 48px) clamp(18px, 3vw, 36px);
   background: var(--color-paper);
   color: var(--color-primary);
@@ -669,4 +683,74 @@ article {
   .sky span:nth-child(odd) {
     display: none;
   }
+}
+
+.dark .cover,
+.dark .stationery {
+  background:
+    linear-gradient(145deg, #0b1236ed, #26173cda),
+    url(/sky.webp) center/cover;
+}
+.dark .cover::before,
+.dark .cover::after {
+  opacity: 0.08;
+}
+.dark .subtitle {
+  color: var(--color-text-muted);
+}
+.card-controls {
+  position: fixed;
+  z-index: 10;
+  top: calc(env(safe-area-inset-top) + clamp(12px, 2vw, 24px));
+  right: calc(env(safe-area-inset-right) + clamp(14px, 2.5vw, 32px));
+  display: flex;
+  align-items: center;
+  padding: 3px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-button);
+  background: color-mix(in srgb, var(--color-paper) 90%, transparent);
+  backdrop-filter: blur(14px);
+  box-shadow: var(--shadow-soft);
+  color: var(--color-primary);
+}
+.card-controls button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-button);
+}
+.card-controls button:hover {
+  background: var(--color-lavender);
+}
+.card-controls button:focus-visible {
+  outline: 2px solid currentColor;
+}
+.player {
+  gap: 9px;
+  font-size: 15px;
+  font-weight: 700;
+  padding-inline: 14px;
+}
+.theme-toggle {
+  position: relative;
+  margin-left: 4px;
+}
+.theme-toggle::before {
+  content: "";
+  position: absolute;
+  left: -2px;
+  width: 1px;
+  height: 20px;
+  background: var(--color-border);
+}
+.music-error {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: max-content;
+  padding: 6px 12px;
+  border-radius: 12px;
+  font-size: 13px;
+  color: var(--color-text);
+  background: var(--color-paper);
 }
